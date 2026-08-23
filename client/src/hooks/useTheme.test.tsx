@@ -48,12 +48,12 @@ describe('useTheme', () => {
     expect(localStorage.getItem('scanner_theme')).toBeNull();
   });
 
-  it('follows the system light preference when nothing is saved', () => {
+  it('defaults to dark even when the system prefers light', () => {
     stubMatchMedia(true);
     const { result } = renderHook(() => useTheme());
-    expect(result.current.theme).toBe('light');
-    expect(document.documentElement.classList.contains('light')).toBe(true);
-    // A system-derived theme is never persisted.
+    expect(result.current.theme).toBe('dark');
+    expect(document.documentElement.classList.contains('light')).toBe(false);
+    // A default theme is never persisted.
     expect(localStorage.getItem('scanner_theme')).toBeNull();
   });
 

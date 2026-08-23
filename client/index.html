@@ -10,8 +10,7 @@
       // saved preference first, then the system's prefers-color-scheme.
       try {
         var saved = localStorage.getItem('scanner_theme');
-        var light = saved === 'light' ||
-          (saved === null && window.matchMedia('(prefers-color-scheme: light)').matches);
+        var light = saved === 'light';
         if (light) document.documentElement.classList.add('light');
       } catch (e) {}
     </script>

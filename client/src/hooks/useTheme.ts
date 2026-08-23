@@ -15,14 +15,6 @@ function getSavedTheme(): Theme | null {
   return null;
 }
 
-function getSystemTheme(): Theme {
-  try {
-    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  } catch {
-    return 'dark';
-  }
-}
-
 /** True while a view transition is in flight — used to avoid stacking them. */
 let transitionInFlight = false;
 
@@ -85,17 +77,15 @@ function applyThemeChange(next: Theme, commit: (next: Theme) => void) {
 /**
  * Dark/light theme state. Resolution order:
  *   1. saved preference (localStorage)
- *   2. the system's prefers-color-scheme
- *   3. dark (the trading-terminal default)
+ *   2. dark (the trading-terminal default)
  *
- * The system preference is only followed while the user hasn't made an explicit
- * choice — it even updates live if the OS theme changes. The first manual
- * toggle persists the choice and stops tracking system changes. The active
- * theme is applied as the `.light` class on <html> (CSS variables in index.css
- * do the rest), so it stays consistent with the pre-paint script in index.html.
+ * The user can toggle themes freely — the first manual toggle persists the
+ * choice and stops tracking system changes. The active theme is applied as
+ * the `.light` class on <html> (CSS variables in index.css do the rest),
+ * so it stays consistent with the pre-paint script in index.html.
  */
 export function useTheme(): { theme: Theme; toggleTheme: () => void } {
-  const [theme, setTheme] = useState<Theme>(() => getSavedTheme() ?? getSystemTheme());
+  const [theme, setTheme] = useState<Theme>(() => getSavedTheme() ?? 'dark');
   const [explicit, setExplicit] = useState<boolean>(() => getSavedTheme() !== null);
   const explicitRef = useRef(explicit);
   const themeRef = useRef(theme);
