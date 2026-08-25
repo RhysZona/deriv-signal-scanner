@@ -176,14 +176,17 @@ function checkEvenOddFilter(
   digits: DigitStats[],
   tradeType: 'EVEN' | 'ODD',
   cfg: StrategyConfig,
+  debugSymbol?: string,
 ): DigitStats[] {
   const dominantIsEven = tradeType === 'EVEN';
   const oppositeCheck = dominantIsEven ? isOdd : isEven;
   const dominantCheck = dominantIsEven ? isEven : isOdd;
+  const tag = debugSymbol ? `[${tradeType} ${debugSymbol}]` : `[${tradeType}]`;
 
   // 1. All opposite-parity digits ≤ oppositeThreshold
   for (const d of digits) {
     if (oppositeCheck(d.digit) && d.percentage > cfg.oppositeThreshold) {
+      if (debugSymbol) console.log(`[Filter] ${tag} REJECT — ${d.digit} at ${d.percentage}% > oppositeThreshold ${cfg.oppositeThreshold}%`);
       return [];
     }
   }
@@ -194,8 +197,14 @@ function checkEvenOddFilter(
   // 3. Most appearing AND second-most appearing must be dominant parity,
   //    each ≥ dominantThreshold
   if (sorted.length < 2) return [];
-  if (!dominantCheck(sorted[0].digit) || sorted[0].percentage < cfg.dominantThreshold) return [];
-  if (!dominantCheck(sorted[1].digit) || sorted[1].percentage < cfg.dominantThreshold) return [];
+  if (!dominantCheck(sorted[0].digit) || sorted[0].percentage < cfg.dominantThreshold) {
+    if (debugSymbol) console.log(`[Filter] ${tag} REJECT — #1 digit ${sorted[0].digit} (${sorted[0].percentage}%, ${dominantCheck(sorted[0].digit) ? 'dominant' : 'opposite'}) below dominantThreshold ${cfg.dominantThreshold}%`);
+    return [];
+  }
+  if (!dominantCheck(sorted[1].digit) || sorted[1].percentage < cfg.dominantThreshold) {
+    if (debugSymbol) console.log(`[Filter] ${tag} REJECT — #2 digit ${sorted[1].digit} (${sorted[1].percentage}%, ${dominantCheck(sorted[1].digit) ? 'dominant' : 'opposite'}) below dominantThreshold ${cfg.dominantThreshold}%`);
+    return [];
+  }
 
   // 4. Least appearing AND second-least appearing must be opposite parity
   const least = sorted[sorted.length - 1];
@@ -206,10 +215,13 @@ function checkEvenOddFilter(
   if (!bothOpposite) {
     // Fallback: 3+ dominant-parity digits must each be ≥ dominantThreshold
     const dominantCount = digits.filter(d => dominantCheck(d.digit) && d.percentage >= cfg.dominantThreshold).length;
-    if (dominantCount < 3) return [];
+    if (dominantCount < 3) {
+      if (debugSymbol) console.log(`[Filter] ${tag} REJECT — bottom-2 not both opposite, fallback dominant count ${dominantCount} < 3`);
+      return [];
+    }
   }
 
-  // Return all digits as "passing" for Even/Odd (no quietDigits concept)
+  if (debugSymbol) console.log(`[Filter] ${tag} PASS`);
   return [...digits];
 }
 
@@ -311,7 +323,7 @@ export function analyzeMarket(
 
     if (config.type === 'EVEN' || config.type === 'ODD') {
       // Even/Odd strategy
-      quietDigits = checkEvenOddFilter(digits, config.type, cfg);
+      quietDigits = checkEvenOddFilter(digits, config.type, cfg, symbol);
       passesFilter = quietDigits.length > 0;
       if (passesFilter) {
         entryDigit = selectEvenOddEntry(digits, config.type);

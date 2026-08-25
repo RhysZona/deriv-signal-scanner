@@ -209,6 +209,15 @@ class Scanner {
     };
     this.lastResult = scanResult;
 
+    // Diagnostic: count Even/Odd filter pass rates
+    const evenOddAll = allResults.filter(r => r.tradeType === 'EVEN' || r.tradeType === 'ODD');
+    const evenOddPassed = evenOddAll.filter(r => r.passesFilter);
+    const evenOddRanked = ranked.filter(r => r.tradeType === 'EVEN' || r.tradeType === 'ODD');
+    if (evenOddAll.length > 0) {
+      console.log(
+        `[Scanner] Even/Odd: ${evenOddPassed.length}/${evenOddAll.length} passed filter, ${evenOddRanked.length} ranked`,
+      );
+    }
     console.log(`[Scanner] Found ${ranked.length} signal(s)`);
     this.startLiveMonitoring(ranked);
     this.emit(scanResult);
