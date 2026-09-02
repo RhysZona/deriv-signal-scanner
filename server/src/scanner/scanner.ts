@@ -202,10 +202,18 @@ class Scanner {
     }
 
     const ranked = rankSignals(allResults);
+    // Deep-clone ranked signals so live monitoring can't mutate the
+    // original allDigits arrays (shared by reference across trade types
+    // for the same market).
+    const rankedClone: TradeSetup[] = ranked.map(s => ({
+      ...s,
+      allDigits: s.allDigits.map(d => ({ ...d })),
+      quietDigits: s.quietDigits.map(d => ({ ...d })),
+    }));
     const scanResult: ScanResult = {
       timestamp: Date.now(),
       markets: allResults,
-      rankedSignals: ranked,
+      rankedSignals: rankedClone,
     };
     this.lastResult = scanResult;
 
@@ -243,12 +251,11 @@ class Scanner {
         const times: number[] | undefined = res?.history?.times;
         if (times?.length) this.lastScanTimes.set(market.symbol, times);
 
-        // Self-correct precision: trust the max decimals actually seen in the
-        // data over a possibly-stale pip-derived value, so digit analysis is
-        // never computed at the wrong precision.
-        const seen = Math.max(...prices.map(observedDecimals));
-        const decimals = Math.max(market.decimals, seen);
-        if (decimals !== market.decimals) setSymbolDecimals(market.symbol, decimals);
+        // Use fallback-derived decimals. Do NOT self-correct from the data —
+        // the API may return extra trailing digits (e.g. 13211.830) that shift
+        // the pip digit to the wrong position.
+        const decimals = market.decimals;
+
 
         return analyzeMarket(
           market.symbol,
