@@ -13,9 +13,9 @@ async function diagnose() {
 
   // 1. Raw active_symbols — show every Volatility/Jump market with pip/decimals.
   console.log('\n--- Active Symbols (raw) ---');
+  // No `product_type` — the public endpoint rejects extra properties.
   const symbolsRes = await derivConnection.send({
     active_symbols: 'full',
-    product_type: 'basic',
   });
 
   if (symbolsRes?.active_symbols) {

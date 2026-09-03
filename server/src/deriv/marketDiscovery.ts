@@ -95,9 +95,11 @@ function mergeWithFallback(discovered: MarketSymbol[]): MarketSymbol[] {
  */
 export async function discoverMarkets(): Promise<MarketSymbol[]> {
   try {
+    // Note: no `product_type` — Deriv's public WebSocket endpoint rejects any
+    // extra properties ("Properties not allowed: product_type"), which made
+    // discovery throw and silently fall back to FALLBACK_MARKETS on every run.
     const res = await derivConnection.send({
       active_symbols: 'full',
-      product_type: 'basic',
     });
 
     const active: ActiveSymbol[] | undefined = res?.active_symbols;
